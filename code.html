@@ -3,107 +3,389 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Date Uyum Analizi</title>
+  <title>Date Uyum Analizi — meouyum</title>
   <style>
-    body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;line-height:1.5}
-    .q{margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:8px}
-    .bar{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin:6px 0}
-    .fill{height:100%;background:#111}
-    button{padding:10px 16px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}
-    .box{margin-top:18px;padding:14px;border:1px solid #ccc;border-radius:10px}
+    :root{--bg:#0d0f14;--card:#151922;--line:#262d3d;--text:#eef2f8;--muted:#9aa5b8;--accent:#5b8cff;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+    .wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+    .top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:20px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    button,.btn{background:#1e2533;color:var(--text);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    button.danger{background:#3b161b;border-color:#7f1d1d;color:#fecaca}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+    .q{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#11151d}
+    .scale{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .scale label{display:flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+    .bar{height:10px;background:#242b3a;border-radius:999px;overflow:hidden;margin-top:6px}
+    .fill{height:100%;background:var(--accent)}
+    .muted{color:var(--muted);font-size:14px}
+    input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0f131a;color:var(--text);margin-top:6px}
+    code,pre{background:#0c0f15;border:1px solid var(--line);padding:10px;border-radius:10px;display:block;overflow:auto;font-size:12px;color:#cbd5e1}
+    .qr-box{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;background:#fff;color:#111;border-radius:12px;width:fit-content}
+    .item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#11151d}
+    .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#1e293b;color:#93c5fd}
+    .hide{display:none}
   </style>
 </head>
 <body>
-  <h1 id="title">Kişilik & Date Uyum Testi</h1>
-  <p id="modeNote"></p>
-  <div id="questions"></div>
-  <button id="calcBtn">Profili Oluştur / Uyumu Hesapla</button>
-  <div id="output"></div>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 style="margin:0;font-size:22px">Kişilik &amp; Date Uyum Analizi</h1>
+      <div class="muted" id="subtitle">HEXACO + Big Five kısa çekirdek • QR, Link &amp; Admin</div>
+    </div>
+    <div class="tabs">
+      <button id="tabSetup" class="primary">Profil &amp; QR</button>
+      <button id="tabQuiz">Karşı Taraf Testi</button>
+      <button id="tabAdmin">Admin (#admin)</button>
+    </div>
+  </div>
 
-  <script>
-    const ITEMS = [
-      {t:"Yeni fikir ve deneyimleri merakla denerim.", d:"Açıklık", rev:false},
-      {t:"Plan aksadığında öncelik kurup toparlarım.", d:"Sorumluluk", rev:false},
-      {t:"Kalabalık sonrası yalnız zamana ihtiyaç duyarım.", d:"Dışadönüklük", rev:true},
-      {t:"Net ve dürüst geri bildirimi tercih ederim.", d:"Dürüstlük-Sınır", rev:false},
-      {t:"Tartışmada ortak zemin ararım.", d:"Uyumluluk", rev:false},
-      {t:"Stres altında zihnim sürekli senaryo üretir.", d:"Duygusal Tepki", rev:false},
-      {t:"Gösterişten çok emeğin karşılığına değer veririm.", d:"Dürüstlük-Sınır", rev:false},
-      {t:"Küçük detayların aksaması beni huzursuz eder.", d:"Sorumluluk", rev:false},
-      {t:"Yeni insanlarla sohbet başlatmakta zorlanmam.", d:"Dışadönüklük", rev:false},
-      {t:"Estetik ve atmosfer ruh halimi güçlü etkiler.", d:"Açıklık", rev:false},
-      {t:"Farklı yöntemle de olsa sonuca güvenebilirim.", d:"Uyumluluk", rev:false},
-      {t:"Yakınlık ve mesafe dengesini açık konuşurum.", d:"Duygusal Tepki", rev:true},
-    ];
+  <!-- SETUP / QR VIEW -->
+  <section id="viewSetup" class="card">
+    <h2 style="margin-top:0">1. Kendi Profilini Oluştur &amp; QR Üret</h2>
+    <p class="muted">12 soruyu doldurup paylaşım linkini ve QR kodunu üret. Buluşmada karşı tarafa bu linki/QR'ı açtır.</p>
+    <div class="grid2" style="margin-bottom:12px">
+      <div>
+        <label class="muted">Adın / Etiketin</label>
+        <input id="myName" value="Mehmet" />
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px">
+        <button id="btnPreset" type="button">Ön Okuma Profilini Doldur</button>
+      </div>
+    </div>
+    <div id="setupQuestions"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button id="btnGenerate" class="primary" type="button">Link &amp; QR Oluştur</button>
+    </div>
+    <div id="shareArea" class="hide" style="margin-top:18px">
+      <div class="grid2">
+        <div>
+          <strong>Paylaşım Linki</strong>
+          <code id="shareLink"></code>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnCopyLink" type="button">Linki Kopyala</button>
+            <a id="openPartnerLink" class="btn" href="#" target="_blank" rel="noopener">Test Ekranında Aç</a>
+          </div>
+        </div>
+        <div class="qr-box">
+          <img id="qrImg" alt="QR Kod" width="180" height="180" />
+          <span style="font-size:12px">Telefonla Tara</span>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    const qRoot = document.getElementById("questions");
-    ITEMS.forEach((item, i) => {
+  <!-- PARTNER / MATCH VIEW -->
+  <section id="viewQuiz" class="card hide">
+    <h2 style="margin-top:0">2. Uyum Testi</h2>
+    <p class="muted" id="partnerInfo">Karşı taraf profili bekleniyor.</p>
+    <div style="margin-bottom:12px">
+      <label class="muted">Adın (veya rumuzun)</label>
+      <input id="guestName" placeholder="Örn. Deniz" />
+    </div>
+    <div id="quizQuestions"></div>
+    <button id="btnSubmitMatch" class="primary" type="button">Uyumu Hesapla &amp; Kaydet</button>
+    <div id="matchReport" style="margin-top:18px"></div>
+  </section>
+
+  <!-- ADMIN VIEW -->
+  <section id="viewAdmin" class="card hide">
+    <h2 style="margin-top:0">3. Admin Paneli</h2>
+    <div id="adminLoginBox">
+      <p class="muted">Sonuçları yalnızca Firebase Authentication hesabınla görebilirsin.</p>
+      <div class="grid2">
+        <div>
+          <label class="muted">Admin E-posta</label>
+          <input id="adminEmail" type="email" autocomplete="username" />
+        </div>
+        <div>
+          <label class="muted">Şifre</label>
+          <input id="adminPass" type="password" autocomplete="current-password" />
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button id="btnLogin" class="primary" type="button">Giriş Yap</button>
+      </div>
+      <div id="adminMsg" class="muted" style="margin-top:10px"></div>
+    </div>
+    <div id="adminPanel" class="hide">
+      <div class="row" style="margin-bottom:14px">
+        <div>
+          <strong id="adminUserLabel"></strong>
+          <div class="muted" id="adminCount"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="btnRefresh" type="button">Yenile</button>
+          <button id="btnLogout" type="button">Çıkış</button>
+        </div>
+      </div>
+      <div id="resultsList"></div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+  import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDxcIivNUSqqxFK9CaXrT5Un3T1uHzuepY",
+    authDomain: "meouyum.firebaseapp.com",
+    projectId: "meouyum",
+    storageBucket: "meouyum.firebasestorage.app",
+    messagingSenderId: "683260310485",
+    appId: "1:683260310485:web:71055f23c453d8a46d035c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const ITEMS = [
+    {t:"Yeni bir fikri veya alışılmadık bir deneyimi sırf merak uyandırdığı için denerim.", d:"Açıklık", rev:false},
+    {t:"Planlarım bozulduğunda bile öncelik sırasını hızlıca kurup işi toparlarım.", d:"Sorumluluk", rev:false},
+    {t:"Kalabalık bir ortamdan sonra enerjimi toplamak için tek başıma zamana ihtiyaç duyarım.", d:"Dışadönüklük", rev:true},
+    {t:"İlişkide kırıcı olsa bile net ve dürüst geribildirimi muğlak nezakete tercih ederim.", d:"Dürüstlük-Sınır", rev:false},
+    {t:"Tartışma anında haklı çıkmaktan çok ortak zeminde buluşmak önceliğimdir.", d:"Uyumluluk", rev:false},
+    {t:"Stres altında zihnim çözüm ve senaryo üretmeye devam eder; akışına bırakmakta zorlanırım.", d:"Duygusal Tepki", rev:false},
+    {t:"Statü veya gösterişten ziyade emeğin karşılığına değer veririm.", d:"Dürüstlük-Sınır", rev:false},
+    {t:"Günlük rutinde küçük detayların aksaması beni huzursuz eder.", d:"Sorumluluk", rev:false},
+    {t:"Yeni tanıştığım insanlarla sohbet başlatmakta zorlanmam.", d:"Dışadönüklük", rev:false},
+    {t:"Sanatsal, estetik veya atmosferik detaylar ruh halimi güçlü etkiler.", d:"Açıklık", rev:false},
+    {t:"Sorumluluk paylaşırken karşı tarafın yöntemi farklıysa da sonuç tutarlıysa güvenebilirim.", d:"Uyumluluk", rev:false},
+    {t:"Yakın ilişkide duygusal mesafe ile yoğun temas arasındaki dengeyi açıkça konuşurum.", d:"Duygusal Tepki", rev:true}
+  ];
+
+  const PRESET_ME = [5,5,2,4,4,4,5,4,4,5,4,4];
+
+  function renderQuestions(containerId, prefix, preset = Array(12).fill(3)){
+    const root = document.getElementById(containerId);
+    root.innerHTML = "";
+    ITEMS.forEach((it, i) => {
       const div = document.createElement("div");
       div.className = "q";
-      div.innerHTML = `<div><strong>${i+1}.</strong> ${item.t}</div>` +
-        [1,2,3,4,5].map(v => `<label style="margin-right:12px"><input type="radio" name="q${i}" value="${v}" ${v===3?"checked":""}> ${v}</label>`).join("");
-      qRoot.appendChild(div);
+      div.innerHTML = `<div><strong>${i+1}.</strong> ${it.t} <span class="muted">(${it.d})</span></div>` +
+        `<div class="scale">` +
+        [1,2,3,4,5].map(v =>
+          `<label><input type="radio" name="${prefix}_${i}" value="${v}" ${preset[i]===v?"checked":""}> ${v}</label>`
+        ).join("") + `</div>`;
+      root.appendChild(div);
     });
+  }
 
-    const params = new URLSearchParams(location.search);
-    const partnerRaw = params.get("p");
-    const modeNote = document.getElementById("modeNote");
-    modeNote.textContent = partnerRaw
-      ? "Karşı tarafın profili yüklendi. Kendi yanıtlarını verip uyumu hesapla."
-      : "Kendi profilini oluştur. Çıkan linki buluşmada karşı tarafa açtır.";
+  function readAnswers(prefix){
+    return ITEMS.map((_, i) => Number(document.querySelector(`input[name="${prefix}_${i}"]:checked`).value));
+  }
 
-    function encodeAns(arr){ return btoa(arr.join(",")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
-    function decodeAns(s){
-      try {
-        const b64 = s.replace(/-/g,"+").replace(/_/g,"/");
-        return atob(b64).split(",").map(Number);
-      } catch { return null; }
+  function dimScores(ans){
+    const sums = {}, cnts = {};
+    ITEMS.forEach((it, i) => {
+      const raw = ans[i] ?? 3;
+      const val = it.rev ? (6 - raw) : raw;
+      sums[it.d] = (sums[it.d] || 0) + val;
+      cnts[it.d] = (cnts[it.d] || 0) + 1;
+    });
+    const out = {};
+    Object.keys(sums).forEach(d => out[d] = Math.round(((sums[d]/cnts[d] - 1)/4)*100));
+    return out;
+  }
+
+  function encodePayload(name, ans){
+    const json = JSON.stringify({n: name || "Profil", a: ans});
+    return btoa(unescape(encodeURIComponent(json))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+
+  function decodePayload(raw){
+    try {
+      const b64 = raw.replace(/-/g,"+").replace(/_/g,"/");
+      const json = decodeURIComponent(escape(atob(b64)));
+      const parsed = JSON.parse(json);
+      if (!Array.isArray(parsed.a) || parsed.a.length !== ITEMS.length) return null;
+      return {name: String(parsed.n || "Profil"), ans: parsed.a.map(Number)};
+    } catch { return null; }
+  }
+
+  function computeMatch(hostAns, guestAns){
+    const hDim = dimScores(hostAns);
+    const gDim = dimScores(guestAns);
+    const dims = Object.keys(hDim);
+    const rows = dims.map(d => ({d, h: hDim[d], g: gDim[d], diff: Math.abs(hDim[d] - gDim[d])}));
+    const overall = Math.round(100 - rows.reduce((s,r)=>s+r.diff,0)/rows.length);
+    const pros = rows.filter(r=>r.diff<=20).map(r=>`${r.d} (${r.h} / ${r.g})`);
+    const cons = rows.filter(r=>r.diff>30).map(r=>`${r.d} (${r.h} / ${r.g})`);
+    const sortedByDiff = [...rows].sort((a,b)=>b.diff-a.diff);
+    const prompts = [
+      `En büyük fark "${sortedByDiff[0].d}" ekseninde görünüyor; günlük hayatta bu farkı nasıl dengelersin?`,
+      "Karar verirken sezgi/hız mı yoksa uzun analiz mi senin için daha güvenilir?",
+      "Yoğun bir haftanın sonunda birlikte nasıl bir plan seni gerçekten dinlendirir?"
+    ];
+    return {overall, rows, pros, cons, prompts};
+  }
+
+  function showView(name){
+    ["Setup","Quiz","Admin"].forEach(v => {
+      document.getElementById("view"+v).classList.toggle("hide", v.toLowerCase() !== name);
+      document.getElementById("tab"+v).classList.toggle("primary", v.toLowerCase() === name);
+    });
+  }
+
+  document.getElementById("tabSetup").onclick = () => { location.hash = ""; showView("setup"); };
+  document.getElementById("tabQuiz").onclick = () => { showView("quiz"); };
+  document.getElementById("tabAdmin").onclick = () => { location.hash = "#admin"; showView("admin"); };
+
+  renderQuestions("setupQuestions", "s", PRESET_ME);
+  renderQuestions("quizQuestions", "g", Array(12).fill(3));
+
+  document.getElementById("btnPreset").onclick = () => renderQuestions("setupQuestions", "s", PRESET_ME);
+
+  const urlParams = new URLSearchParams(location.search);
+  const hostParam = urlParams.get("p");
+  const hostProfile = hostParam ? decodePayload(hostParam) : null;
+
+  if (hostProfile) {
+    document.getElementById("partnerInfo").textContent = `${hostProfile.name} tarafından oluşturulan profil yüklendi.`;
+    showView("quiz");
+  } else if (location.hash === "#admin") {
+    showView("admin");
+  } else {
+    showView("setup");
+  }
+
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#admin") showView("admin");
+  });
+
+  document.getElementById("btnGenerate").onclick = () => {
+    const name = document.getElementById("myName").value.trim() || "Profil";
+    const ans = readAnswers("s");
+    const token = encodePayload(name, ans);
+    const link = `${location.origin}${location.pathname}?p=${token}`;
+    document.getElementById("shareLink").textContent = link;
+    document.getElementById("openPartnerLink").href = link;
+    document.getElementById("qrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(link)}`;
+    document.getElementById("shareArea").classList.remove("hide");
+  };
+
+  document.getElementById("btnCopyLink").onclick = async () => {
+    const txt = document.getElementById("shareLink").textContent;
+    if (txt) await navigator.clipboard.writeText(txt);
+  };
+
+  document.getElementById("btnSubmitMatch").onclick = async () => {
+    const reportEl = document.getElementById("matchReport");
+    if (!hostProfile) {
+      reportEl.innerHTML = `<div class="item">Önce geçerli bir <code>?p=</code> profil linki açmalısın.</div>`;
+      return;
     }
+    const guestName = document.getElementById("guestName").value.trim() || "Anonim";
+    const guestAns = readAnswers("g");
+    const res = computeMatch(hostProfile.ans, guestAns);
 
-    function dimScores(ans){
-      const sums = {}, cnts = {};
-      ITEMS.forEach((it, i) => {
-        const raw = ans[i] ?? 3;
-        const val = it.rev ? (6 - raw) : raw;
-        sums[it.d] = (sums[it.d] || 0) + val;
-        cnts[it.d] = (cnts[it.d] || 0) + 1;
-      });
-      const out = {};
-      Object.keys(sums).forEach(d => out[d] = Math.round(((sums[d]/cnts[d] - 1)/4)*100));
-      return out;
-    }
-
-    document.getElementById("calcBtn").onclick = () => {
-      const ans = ITEMS.map((_, i) => Number(document.querySelector(`input[name="q${i}"]:checked`).value));
-      const myDim = dimScores(ans);
-      const out = document.getElementById("output");
-
-      if (!partnerRaw) {
-        const link = `${location.origin}${location.pathname}?p=${encodeAns(ans)}`;
-        out.innerHTML = `<div class="box"><strong>Paylaşım Linkin:</strong><br><code>${link}</code></div>`;
-        return;
-      }
-
-      const pAns = decodeAns(partnerRaw);
-      if (!pAns || pAns.length !== ITEMS.length) {
-        out.innerHTML = `<div class="box">Geçersiz profil parametresi.</div>`;
-        return;
-      }
-      const pDim = dimScores(pAns);
-      const dims = Object.keys(myDim);
-      const diffs = dims.map(d => ({d, diff: Math.abs(myDim[d] - pDim[d]), a: myDim[d], b: pDim[d]}));
-      const overall = Math.round(100 - diffs.reduce((acc,x)=>acc+x.diff,0)/diffs.length);
-
-      const pros = diffs.filter(x => x.diff <= 20).map(x => `${x.d} (Sen ${x.a} / O ${x.b})`);
-      const cons = diffs.filter(x => x.diff > 30).map(x => `${x.d} (Sen ${x.a} / O ${x.b})`);
-
-      out.innerHTML = `<div class="box">
-        <h2>Genel Uyum: %${overall}</h2>
-        <div class="bar"><div class="fill" style="width:${overall}%"></div></div>
-        <p><strong>Artılar (Yakın/Uyumlu Eksenler):</strong> ${pros.length ? pros.join(", ") : "Dengeli farklar"}</p>
-        <p><strong>Eksiler / Sürtünme Riski:</strong> ${cons.length ? cons.join(", ") : "Belirgin kopukluk yok"}</p>
+    let saveNote = "Kaydediliyor...";
+    reportEl.innerHTML = `
+      <div class="item">
+        <div class="row"><h3>Genel Uyum: %${res.overall}</h3><span class="pill">${guestName} vs ${hostProfile.name}</span></div>
+        <div class="bar"><div class="fill" style="width:${res.overall}%"></div></div>
+        <p><strong>Artılar:</strong> ${res.pros.length ? res.pros.join(", ") : "Dengeli"}</p>
+        <p><strong>Eksiler / Sürtünme Riski:</strong> ${res.cons.length ? res.cons.join(", ") : "Belirgin kopukluk yok"}</p>
+        ${res.rows.map(r => `<div class="muted">${r.d}: ${hostProfile.name} ${r.h} — ${guestName} ${r.g} (fark ${r.diff})</div>`).join("")}
+        <p style="margin-top:10px"><strong>Buluşma Soruları:</strong></p>
+        <ul>${res.prompts.map(p=>`<li>${p}</li>`).join("")}</ul>
+        <div class="muted" id="saveStatus">${saveNote}</div>
       </div>`;
-    };
-  </script>
+
+    try {
+      await addDoc(collection(db, "results"), {
+        hostName: hostProfile.name,
+        guestName,
+        overall: res.overall,
+        pros: res.pros,
+        cons: res.cons,
+        hostAns: hostProfile.ans,
+        guestAns,
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("saveStatus").textContent = "Sonuç admin paneline kaydedildi.";
+    } catch (e) {
+      document.getElementById("saveStatus").textContent = "Kayıt uyarısı: " + e.message;
+    }
+  };
+
+  // Admin auth & list
+  document.getElementById("btnLogin").onclick = async () => {
+    const email = document.getElementById("adminEmail").value.trim();
+    const pass = document.getElementById("adminPass").value;
+    const msg = document.getElementById("adminMsg");
+    msg.textContent = "Giriş yapılıyor...";
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      msg.textContent = "";
+    } catch (e) {
+      msg.textContent = "Giriş başarısız: " + e.message;
+    }
+  };
+
+  document.getElementById("btnLogout").onclick = () => signOut(auth);
+  document.getElementById("btnRefresh").onclick = () => loadResults();
+
+  async function loadResults(){
+    const listEl = document.getElementById("resultsList");
+    const countEl = document.getElementById("adminCount");
+    listEl.innerHTML = `<div class="muted">Yükleniyor...</div>`;
+    try {
+      const q = query(collection(db, "results"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      countEl.textContent = `Toplam kayıt: ${snap.size}`;
+      if (snap.empty) {
+        listEl.innerHTML = `<div class="muted">Henüz kayıt yok.</div>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      snap.forEach(docSnap => {
+        const d = docSnap.data();
+        const dateStr = d.createdAt?.toDate ? d.createdAt.toDate().toLocaleString("tr-TR") : "Yeni";
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="row">
+            <strong>${d.guestName || "Anonim"} <span class="muted">→ %${d.overall ?? "-"} uyum</span></strong>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="muted">${dateStr}</span>
+              <button class="danger" data-id="${docSnap.id}">Sil</button>
+            </div>
+          </div>
+          <div class="muted" style="margin-top:6px">Artılar: ${(d.pros||[]).join(", ") || "-"}</div>
+          <div class="muted">Eksiler: ${(d.cons||[]).join(", ") || "-"}</div>`;
+        div.querySelector("button").onclick = async () => {
+          await deleteDoc(doc(db, "results", docSnap.id));
+          loadResults();
+        };
+        listEl.appendChild(div);
+      });
+    } catch (e) {
+      listEl.innerHTML = `<div class="item">Okuma hatası: ${e.message}</div>`;
+    }
+  }
+
+  onAuthStateChanged(auth, user => {
+    const loginBox = document.getElementById("adminLoginBox");
+    const panel = document.getElementById("adminPanel");
+    if (user) {
+      loginBox.classList.add("hide");
+      panel.classList.remove("hide");
+      document.getElementById("adminUserLabel").textContent = user.email;
+      loadResults();
+    } else {
+      loginBox.classList.remove("hide");
+      panel.classList.add("hide");
+    }
+  });
+</script>
 </body>
 </html>
