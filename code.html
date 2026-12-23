@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Date Uyum Analizi</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;line-height:1.5}
+    .q{margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:8px}
+    .bar{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin:6px 0}
+    .fill{height:100%;background:#111}
+    button{padding:10px 16px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}
+    .box{margin-top:18px;padding:14px;border:1px solid #ccc;border-radius:10px}
+  </style>
+</head>
+<body>
+  <h1 id="title">Kişilik & Date Uyum Testi</h1>
+  <p id="modeNote"></p>
+  <div id="questions"></div>
+  <button id="calcBtn">Profili Oluştur / Uyumu Hesapla</button>
+  <div id="output"></div>
+
+  <script>
+    const ITEMS = [
+      {t:"Yeni fikir ve deneyimleri merakla denerim.", d:"Açıklık", rev:false},
+      {t:"Plan aksadığında öncelik kurup toparlarım.", d:"Sorumluluk", rev:false},
+      {t:"Kalabalık sonrası yalnız zamana ihtiyaç duyarım.", d:"Dışadönüklük", rev:true},
+      {t:"Net ve dürüst geri bildirimi tercih ederim.", d:"Dürüstlük-Sınır", rev:false},
+      {t:"Tartışmada ortak zemin ararım.", d:"Uyumluluk", rev:false},
+      {t:"Stres altında zihnim sürekli senaryo üretir.", d:"Duygusal Tepki", rev:false},
+      {t:"Gösterişten çok emeğin karşılığına değer veririm.", d:"Dürüstlük-Sınır", rev:false},
+      {t:"Küçük detayların aksaması beni huzursuz eder.", d:"Sorumluluk", rev:false},
+      {t:"Yeni insanlarla sohbet başlatmakta zorlanmam.", d:"Dışadönüklük", rev:false},
+      {t:"Estetik ve atmosfer ruh halimi güçlü etkiler.", d:"Açıklık", rev:false},
+      {t:"Farklı yöntemle de olsa sonuca güvenebilirim.", d:"Uyumluluk", rev:false},
+      {t:"Yakınlık ve mesafe dengesini açık konuşurum.", d:"Duygusal Tepki", rev:true},
+    ];
+
+    const qRoot = document.getElementById("questions");
+    ITEMS.forEach((item, i) => {
+      const div = document.createElement("div");
+      div.className = "q";
+      div.innerHTML = `<div><strong>${i+1}.</strong> ${item.t}</div>` +
+        [1,2,3,4,5].map(v => `<label style="margin-right:12px"><input type="radio" name="q${i}" value="${v}" ${v===3?"checked":""}> ${v}</label>`).join("");
+      qRoot.appendChild(div);
+    });
+
+    const params = new URLSearchParams(location.search);
+    const partnerRaw = params.get("p");
+    const modeNote = document.getElementById("modeNote");
+    modeNote.textContent = partnerRaw
+      ? "Karşı tarafın profili yüklendi. Kendi yanıtlarını verip uyumu hesapla."
+      : "Kendi profilini oluştur. Çıkan linki buluşmada karşı tarafa açtır.";
+
+    function encodeAns(arr){ return btoa(arr.join(",")).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+    function decodeAns(s){
+      try {
+        const b64 = s.replace(/-/g,"+").replace(/_/g,"/");
+        return atob(b64).split(",").map(Number);
+      } catch { return null; }
+    }
+
+    function dimScores(ans){
+      const sums = {}, cnts = {};
+      ITEMS.forEach((it, i) => {
+        const raw = ans[i] ?? 3;
+        const val = it.rev ? (6 - raw) : raw;
+        sums[it.d] = (sums[it.d] || 0) + val;
+        cnts[it.d] = (cnts[it.d] || 0) + 1;
+      });
+      const out = {};
+      Object.keys(sums).forEach(d => out[d] = Math.round(((sums[d]/cnts[d] - 1)/4)*100));
+      return out;
+    }
+
+    document.getElementById("calcBtn").onclick = () => {
+      const ans = ITEMS.map((_, i) => Number(document.querySelector(`input[name="q${i}"]:checked`).value));
+      const myDim = dimScores(ans);
+      const out = document.getElementById("output");
+
+      if (!partnerRaw) {
+        const link = `${location.origin}${location.pathname}?p=${encodeAns(ans)}`;
+        out.innerHTML = `<div class="box"><strong>Paylaşım Linkin:</strong><br><code>${link}</code></div>`;
+        return;
+      }
+
+      const pAns = decodeAns(partnerRaw);
+      if (!pAns || pAns.length !== ITEMS.length) {
+        out.innerHTML = `<div class="box">Geçersiz profil parametresi.</div>`;
+        return;
+      }
+      const pDim = dimScores(pAns);
+      const dims = Object.keys(myDim);
+      const diffs = dims.map(d => ({d, diff: Math.abs(myDim[d] - pDim[d]), a: myDim[d], b: pDim[d]}));
+      const overall = Math.round(100 - diffs.reduce((acc,x)=>acc+x.diff,0)/diffs.length);
+
+      const pros = diffs.filter(x => x.diff <= 20).map(x => `${x.d} (Sen ${x.a} / O ${x.b})`);
+      const cons = diffs.filter(x => x.diff > 30).map(x => `${x.d} (Sen ${x.a} / O ${x.b})`);
+
+      out.innerHTML = `<div class="box">
+        <h2>Genel Uyum: %${overall}</h2>
+        <div class="bar"><div class="fill" style="width:${overall}%"></div></div>
+        <p><strong>Artılar (Yakın/Uyumlu Eksenler):</strong> ${pros.length ? pros.join(", ") : "Dengeli farklar"}</p>
+        <p><strong>Eksiler / Sürtünme Riski:</strong> ${cons.length ? cons.join(", ") : "Belirgin kopukluk yok"}</p>
+      </div>`;
+    };
+  </script>
+</body>
+</html>
